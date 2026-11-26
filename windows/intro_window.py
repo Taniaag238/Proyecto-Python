@@ -1,5 +1,8 @@
 
 import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 from PySide6.QtWidgets import (
     QWidget,
@@ -11,7 +14,9 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import (
     Qt,
     QTimer,
-    QPropertyAnimation
+    QPropertyAnimation,
+    QParallelAnimationGroup,
+    QEasingCurve
 )
 
 from PySide6.QtGui import (
@@ -132,76 +137,124 @@ class IntroWindow(QWidget):
         # ESCENAS
         # ==================================
 
-        self.escenas = [
-
-            {
-                "titulo": "FRECUENCIA MUERTA",
-                "texto": "Una senal no deberia responder.",
-                "imagen": None,
-                "duracion": 4000
-            },
-
-            {
-                "titulo": "EL VIAJE",
-                "texto": (
-                    "La idea del viaje fue de Tania.\n\n"
-                    "Propuso pasar unos dias fuera de la "
-                    "ciudad, alejados de las preocupaciones "
-                    "y de la rutina.\n\n"
-                    "Una oportunidad para reunirse y "
-                    "disfrutar de unos dias entre amigos."
-                ),
-                "imagen": "assets/backgrounds/road.png",
-                "duracion": 6500
-            },
-
-            {
-                "titulo": "LOS CINCO",
-                "texto": (
-                    "Miguel, Alonso, Lorenzo, Fernanda "
-                    "y Tania emprendieron el viaje.\n\n"
-                    "Entre conversaciones y planes para "
-                    "los proximos dias, el grupo se "
-                    "acercaba a su destino.\n\n"
-                    "Para la mayoria, solamente era "
-                    "una escapada."
-                ),
-                "imagen": "assets/backgrounds/car.png",
-                "duracion": 6500
-            },
-
-            {
-                "titulo": "LA CABANA",
-                "texto": (
-                    "Despues de varias horas de camino, "
-                    "llegaron a una cabana rodeada de bosque.\n\n"
-                    "El lugar parecia apartado de todo.\n\n"
-                    "No habia mucho alrededor, solamente "
-                    "arboles, silencio y una vieja "
-                    "construccion que seria su hogar "
-                    "durante los siguientes dias."
-                ),
-                "imagen": "assets/backgrounds/cabin.png",
-                "duracion": 6500
-            },
-
-            {
-                "titulo": "EL PRIMER INDICIO",
-                "texto": (
-                    "Dentro de la cabana habia "
-                    "una computadora antigua.\n\n"
-                    "Parecia llevar mucho tiempo alli.\n\n"
-                    "Nadie le presto demasiada atencion "
-                    "al principio.\n\n"
-                    "Pero Miguel terminaria descubriendo "
-                    "que aquella computadora conservaba "
-                    "mucho mas que simples archivos."
-                ),
-                "imagen": "assets/backgrounds/computer.png",
-                "duracion": 7000
-            }
-
-        ]
+        self.escenas = [{'duracion': 4500,
+          'imagen': None,
+          'texto': 'Hay señales que nunca debieron encontrar respuesta.',
+          'titulo': 'FRECUENCIA MUERTA'},
+         {'duracion': 8000,
+          'imagen': 'assets/backgrounds/road.png',
+          'texto': 'Hacía tiempo que los cinco amigos no pasaban un fin de semana juntos. Tania propuso '
+                   'una escapada a una cabaña en las montañas.\n'
+                   '\n'
+                   'Por una vez, podrían olvidarse de la rutina.',
+          'titulo': 'EL VIAJE'},
+         {'duracion': 7500,
+          'imagen': 'assets/backgrounds/car.png',
+          'texto': 'Se conocían desde hacía años. Aunque tenían formas muy distintas de ver las cosas, '
+                   'siempre encontraban la manera de seguir juntos.',
+          'titulo': 'LOS CINCO'},
+         {'duracion': 8500,
+          'imagen': None,
+          'retrato': 'assets/characters/miguel.png',
+          'texto': '22 años — El observador\n'
+                   '\n'
+                   'Empático y prudente, suele escuchar antes de juzgar. Intenta mantener unido al grupo, '
+                   'aunque bajo presión puede actuar impulsivamente.',
+          'titulo': 'MIGUEL'},
+         {'duracion': 8500,
+          'imagen': None,
+          'retrato': 'assets/characters/alonso.png',
+          'texto': '23 años — El racional\n'
+                   '\n'
+                   'Analítico y escéptico, siente fascinación por la tecnología. Confía en la lógica y le '
+                   'cuesta admitir que algo escapa a su comprensión.',
+          'titulo': 'ALONSO'},
+         {'duracion': 8500,
+          'imagen': None,
+          'retrato': 'assets/characters/lorenzo.png',
+          'texto': '22 años — El investigador\n'
+                   '\n'
+                   'Curioso, valiente y persistente. Le atraen los misterios y rara vez abandona una '
+                   'pregunta sin respuesta, incluso cuando investigar supone un riesgo.',
+          'titulo': 'LORENZO'},
+         {'duracion': 9000,
+          'imagen': None,
+          'retrato': 'assets/characters/fernanda.png',
+          'texto': '23 años — La protectora\n'
+                   '\n'
+                   'Leal, decidida e impulsiva. Cuando alguien necesita ayuda, actúa sin detenerse a '
+                   'pensar en las consecuencias. Su valentía puede convertirse en imprudencia.',
+          'titulo': 'FERNANDA'},
+         {'duracion': 9500,
+          'imagen': None,
+          'retrato': 'assets/characters/tania.png',
+          'texto': '22 años — La reservada\n'
+                   '\n'
+                   'Inteligente y observadora, prefiere escuchar antes que hablar. Aunque aprecia a sus '
+                   'amigos, le cuesta expresar lo que siente y suele resolver sus problemas por su cuenta. '
+                   'Fue quien organizó el viaje.',
+          'titulo': 'TANIA'},
+         {'duracion': 10000,
+          'imagen': 'assets/backgrounds/car.png',
+          'texto': 'Después de varias horas de viaje, las conversaciones comenzaron a apagarse. La '
+                   'carretera estaba cada vez más vacía y la señal de los teléfonos había desaparecido.\n'
+                   '\n'
+                   '—Espero que al menos haya electricidad —comentó Alonso.\n'
+                   '—Vinimos a desconectarnos, ¿recuerdas? —respondió Lorenzo.\n'
+                   '\n'
+                   'Fernanda sonrió y continuó conduciendo, mientras Tania consultaba las indicaciones.',
+          'titulo': 'EN EL CAMINO'},
+         {'duracion': 10000,
+          'imagen': 'assets/backgrounds/road.png',
+          'texto': 'A medida que avanzaban, los árboles se hacían más densos. Miguel alcanzó a distinguir '
+                   'una antigua torre de comunicaciones entre las montañas.\n'
+                   '\n'
+                   'La radio comenzó a emitir interferencias.\n'
+                   '—Con razón no tenemos señal —murmuró Alonso.\n'
+                   '\n'
+                   'Fernanda apagó la radio y continuaron su camino.',
+          'titulo': 'ENTRE LAS MONTAÑAS'},
+         {'duracion': 10000,
+          'imagen': 'assets/backgrounds/cabin.png',
+          'texto': 'Llegaron a la cabaña cuando comenzaba a oscurecer. Tania sacó las llaves y abrió la '
+                   'puerta.\n'
+                   '\n'
+                   'El interior era más antiguo de lo que esperaban, pero tenía todo lo necesario para '
+                   'pasar el fin de semana.\n'
+                   '\n'
+                   'Mientras algunos descargaban las maletas, los demás comenzaron a explorar las '
+                   'habitaciones.',
+          'titulo': 'LA LLEGADA'},
+         {'duracion': 10000,
+          'imagen': 'assets/backgrounds/computer.png',
+          'texto': '—Miguel, ven a ver esto —llamó Lorenzo desde la sala.\n'
+                   '\n'
+                   'En una esquina, sobre un escritorio cubierto de polvo, había una computadora antigua. '
+                   'Alonso se acercó al escuchar la conversación.\n'
+                   '\n'
+                   '—No creo que eso siga funcionando.\n'
+                   '—Pues vamos a averiguarlo —respondió Lorenzo.',
+          'titulo': 'UN HALLAZGO INESPERADO'},
+         {'duracion': 10000,
+          'imagen': 'assets/backgrounds/computer.png',
+          'texto': 'Miguel apartó la silla y presionó el botón de encendido. Para sorpresa de los tres, la '
+                   'computadora respondió.\n'
+                   '\n'
+                   'El sonido del ventilador llenó el silencio de la habitación mientras el monitor '
+                   'comenzaba a iluminarse.\n'
+                   '\n'
+                   '—Vaya, todavía funciona —dijo Alonso.',
+          'titulo': 'EL ENCENDIDO'},
+         {'duracion': 10000,
+          'imagen': 'assets/backgrounds/computer.png',
+          'texto': 'Tras unos segundos, apareció un escritorio con una interfaz anticuada.\n'
+                   '\n'
+                   '—A ver qué tiene guardado —sugirió Lorenzo.\n'
+                   '\n'
+                   'Miguel tomó el ratón. Alonso y Lorenzo se quedaron a su lado, mirando la pantalla.',
+          'titulo': 'CABIN_OS'},
+         {'duracion': 3000, 'imagen': None, 'texto': 'Vista de Miguel',
+          'titulo': 'COMPUTADORA DE LA CABAÑA', 'transicion_pc': True}]
 
         self.crear_interfaz()
 
@@ -228,6 +281,8 @@ class IntroWindow(QWidget):
         )
 
         self.mostrar_escena()
+        self.transicionando = True
+        self.grupo_entrada.start()
 
     # ======================================
     # CREAR INTERFAZ
@@ -287,14 +342,12 @@ class IntroWindow(QWidget):
             self
         )
 
-        self.animacion_salida.setDuration(500)
+        self.animacion_salida.setDuration(900)
 
         self.animacion_salida.setStartValue(1.0)
         self.animacion_salida.setEndValue(0.0)
 
-        self.animacion_salida.finished.connect(
-            self.cambiar_escena
-        )
+        
 
         # ==================================
         # ANIMACION DE ENTRADA
@@ -306,14 +359,12 @@ class IntroWindow(QWidget):
             self
         )
 
-        self.animacion_entrada.setDuration(700)
+        self.animacion_entrada.setDuration(1200)
 
         self.animacion_entrada.setStartValue(0.0)
         self.animacion_entrada.setEndValue(1.0)
 
-        self.animacion_entrada.finished.connect(
-            self.terminar_transicion
-        )
+        
 
         # ==================================
         # CONTENEDOR PRINCIPAL
@@ -402,7 +453,7 @@ class IntroWindow(QWidget):
         # ==================================
 
         self.indicacion = QLabel(
-            "ENTER - CONTINUAR          ESC - OMITIR INTRODUCCION"
+            "ENTER - CONTINUAR          ESC - OMITIR INTRODUCCIÓN"
         )
 
         self.indicacion.setAlignment(
@@ -421,6 +472,20 @@ class IntroWindow(QWidget):
         panel_layout.addWidget(self.narracion)
         panel_layout.addWidget(self.indicacion)
 
+        self.retrato = QLabel(self.contenido)
+        self.retrato.setGeometry(460, 25, 360, 390)
+        self.retrato.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.retrato.setStyleSheet("background-color: #101510; color: #a6b5a6; border: 1px solid #405040; font-family: Consolas; font-size: 18px;")
+        self.retrato.hide()
+
+        self.tarjeta_pc = QLabel(self.contenido)
+        self.tarjeta_pc.setGeometry(0, 0, 1280, 720)
+        self.tarjeta_pc.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.tarjeta_pc.setTextFormat(Qt.TextFormat.RichText)
+        self.tarjeta_pc.setText('<div style="color:#c6d4c6; font-size:30px;">COMPUTADORA DE LA CABAÑA</div><div style="color:#819481; font-size:18px;">Vista de Miguel</div>')
+        self.tarjeta_pc.setStyleSheet("background: transparent; font-family: Consolas;")
+        self.tarjeta_pc.hide()
+
         # Panel en la parte inferior
         layout.addStretch()
         layout.addWidget(self.panel)
@@ -428,6 +493,28 @@ class IntroWindow(QWidget):
         # Asegurar que el contenido quede
         # por encima del fondo y de la capa VHS.
         self.contenido.raise_()
+        self.efecto_contenido = QGraphicsOpacityEffect(self.contenido)
+        self.efecto_contenido.setOpacity(0.0)
+        self.contenido.setGraphicsEffect(self.efecto_contenido)
+        self.grupo_salida = QParallelAnimationGroup(self)
+        self.grupo_entrada = QParallelAnimationGroup(self)
+        for grupo, animacion, inicio, fin, duracion in (
+            (self.grupo_salida, self.animacion_salida, 1.0, 0.0, 900),
+            (self.grupo_entrada, self.animacion_entrada, 0.0, 1.0, 1200),
+        ):
+            animacion.setEasingCurve(QEasingCurve.Type.InOutSine)
+            grupo.addAnimation(animacion)
+            anim = QPropertyAnimation(self.efecto_contenido, b"opacity")
+            anim.setDuration(duracion)
+            anim.setStartValue(inicio)
+            anim.setEndValue(fin)
+            anim.setEasingCurve(QEasingCurve.Type.InOutSine)
+            grupo.addAnimation(anim)
+        self.grupo_salida.finished.connect(self.pausa_transicion)
+        self.grupo_entrada.finished.connect(self.terminar_transicion)
+        self.timer_pausa = QTimer(self)
+        self.timer_pausa.setSingleShot(True)
+        self.timer_pausa.timeout.connect(self.cambiar_escena)
 
     # ======================================
     # MOSTRAR ESCENA
@@ -442,6 +529,12 @@ class IntroWindow(QWidget):
 
         escena = self.escenas[self.indice_escena]
 
+        es_pc = escena.get("transicion_pc", False)
+        self.panel.setVisible(not es_pc)
+        self.tarjeta_pc.setVisible(es_pc)
+        if es_pc:
+            self.tarjeta_pc.raise_()
+
         self.indice_caracter = 0
 
         self.texto_actual = escena["texto"]
@@ -452,12 +545,23 @@ class IntroWindow(QWidget):
 
         self.narracion.setText("")
 
+        ruta_retrato = escena.get("retrato")
+        self.retrato.clear()
+        self.retrato.setVisible(bool(ruta_retrato))
+        if ruta_retrato:
+            retrato = QPixmap(str(BASE_DIR / ruta_retrato)) if (BASE_DIR / ruta_retrato).is_file() else QPixmap()
+            if retrato.isNull():
+                self.retrato.setText("RETRATO PENDIENTE")
+            else:
+                self.retrato.setPixmap(retrato.scaled(self.retrato.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+            self.retrato.raise_()
+
         # Cargar imagen de fondo
-        ruta = escena["imagen"]
+        ruta = BASE_DIR / escena["imagen"] if escena["imagen"] else None
 
         if ruta and os.path.exists(ruta):
 
-            imagen = QPixmap(ruta)
+            imagen = QPixmap(str(ruta))
 
             imagen = imagen.scaled(
                 self.size(),
@@ -473,7 +577,7 @@ class IntroWindow(QWidget):
 
             self.fondo.setPixmap(QPixmap())
 
-            if self.indice_escena == 0:
+            if self.indice_escena == 0 or es_pc:
 
                 self.fondo.setStyleSheet(
                     "background-color: black;"
@@ -488,11 +592,8 @@ class IntroWindow(QWidget):
         # Mantener la capa VHS sobre la imagen
         self.vhs.raise_()
 
-        self.escribiendo = True
-
+        self.escribiendo = False
         self.timer_escena.stop()
-
-        self.timer_escritura.start(30)
 
     # ======================================
     # ESCRITURA PROGRESIVA
@@ -509,6 +610,8 @@ class IntroWindow(QWidget):
             self.narracion.setText(texto)
 
             self.indice_caracter += 1
+            caracter = texto[-1]
+            self.timer_escritura.setInterval(300 if caracter in ".!?" else 180 if caracter in ",;:\n" else 50)
 
         else:
 
@@ -537,7 +640,11 @@ class IntroWindow(QWidget):
         self.transicionando = True
 
         # Desaparecer solamente el fondo
-        self.animacion_salida.start()
+        self.grupo_salida.start()
+
+    def pausa_transicion(self):
+        if not self.intro_finalizada:
+            self.timer_pausa.start(500)
 
     def cambiar_escena(self):
 
@@ -552,11 +659,18 @@ class IntroWindow(QWidget):
         self.mostrar_escena()
 
         # Mostrar el nuevo fondo
-        self.animacion_entrada.start()
+        self.grupo_entrada.start()
 
     def terminar_transicion(self):
-
+        if self.intro_finalizada:
+            return
         self.transicionando = False
+        if self.escenas[self.indice_escena].get("transicion_pc"):
+            self.escribiendo = False
+            self.timer_escena.start(3000)
+            return
+        self.escribiendo = True
+        self.timer_escritura.start(50)
 
     # ======================================
     # CONTROLES DEL TECLADO
@@ -568,7 +682,7 @@ class IntroWindow(QWidget):
 
             self.finalizar_intro()
 
-        elif self.transicionando:
+        elif event.isAutoRepeat() or self.transicionando:
 
             return
 
@@ -615,8 +729,10 @@ class IntroWindow(QWidget):
         self.timer_escritura.stop()
         self.timer_escena.stop()
 
-        self.animacion_salida.stop()
-        self.animacion_entrada.stop()
+        self.timer_pausa.stop()
+        self.grupo_salida.stop()
+        self.grupo_entrada.stop()
+        self.vhs.timer_vhs.stop()
 
         from windows.desktop_window import DesktopWindow
 
