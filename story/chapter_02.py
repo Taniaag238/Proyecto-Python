@@ -11,7 +11,7 @@ DECISIONES = [('Antes de salir',
    ('Ir con Lorenzo',
     'Miguel y Lorenzo salen hacia el camino.',
     {'Lorenzo': 5, 'flags': ['inspeccion_lorenzo']}),
-   ('Observar desde la entrada',
+   ('Esperar en la entrada',
     'Fernanda y Lorenzo inspeccionan el camino mientras Miguel espera en la entrada.',
     {'Tania': 3, 'flags': ['inspeccion_entrada']})]),
  ('El camino bloqueado',
@@ -236,8 +236,8 @@ DECISIONES = [('Antes de salir',
    ('Cuestionar al operador',
     'Miguel pregunta por qué menciona 1998. Solo recibe interferencia.',
     {'exposicion': 5}),
-   ('Interrumpir comunicación',
-    'Miguel apaga el receptor.',
+   ('Apagar el receptor',
+    'Miguel apaga el receptor. El indicador del canal 13 se extingue y el sótano queda en silencio.',
     {'exposicion': -2, 'flags': ['receptor_interrumpido']})]),
  ('Una pregunta imposible',
   '23:18',
@@ -255,8 +255,8 @@ DECISIONES = [('Antes de salir',
   'Miguel observa que Tania no se atreve a acercarse al altavoz.',
   [('Acompañarla', 'Miguel permanece a su lado.', {'Tania': 6}),
    ('Preguntar si la reconoce', 'Tania recuerda antiguas grabaciones familiares.', {'Tania': 2}),
-   ('Interrumpir el audio',
-    'Miguel silencia el altavoz.',
+   ('Silenciar el altavoz',
+    'Miguel baja el volumen a cero. El indicador de recepción sigue parpadeando.',
     {'Tania': -2, 'exposicion': -2, 'flags': ['altavoz_silenciado']})]),
  ('El nombre de Miguel',
   '23:26',
@@ -265,7 +265,7 @@ DECISIONES = [('Antes de salir',
   'Fernanda: No le contestes.\n'
   'Miguel siente la necesidad de entender cómo lo conoce.',
   [('Exigir una explicación',
-    'Miguel pregunta cómo conoce su nombre. La terminal no responde.',
+    'Miguel pulsa el transmisor y pregunta cómo conoce su nombre. La terminal no responde.',
     {'estabilidad': -5, 'exposicion': 10, 'flags': ['contacto_terminal']}),
    ('Desconectar micrófono', 'Miguel desconecta el micrófono.', {'flags': ['microfono_desconectado']}),
    ('Alejarse de la terminal', 'Miguel retrocede y recupera la calma.', {'estabilidad': 2})]),
@@ -275,8 +275,8 @@ DECISIONES = [('Antes de salir',
   'Alonso: Podemos conservarlo sin volver a transmitir. Pero no sabemos si todo lo que acabamos de escuchar '
   'está realmente en el archivo.\n'
   'Lorenzo: Entonces es nuestra oportunidad de comprobarlo.',
-  [('Reproducirlo',
-    'En el registro aparece una segunda voz difícil de distinguir.',
+  [('Escucharlo con auriculares',
+    'Alonso conecta los auriculares de Miguel a la salida de la terminal. En el registro, Miguel distingue una segunda voz debajo de la primera.',
     {'evidencias': ['segunda_voz_terminal'], 'exposicion': 4}),
    ('Copiar el registro',
     'Alonso exporta el archivo a una memoria auxiliar.',
@@ -292,7 +292,7 @@ DECISIONES = [('Antes de salir',
   'Miguel mira la batería y luego el mensaje. No sabe si apagar el equipo será suficiente.',
   [('Fotografiar mensaje', 'Miguel conserva el mensaje.', {'evidencias': ['advertencia_contacto_visual']}),
    ('Desconectar batería',
-    'Alonso desconecta la alimentación auxiliar.',
+    'Alonso desconecta la batería auxiliar. El monitor se apaga. Deja el cable suelto a la vista antes de subir.',
     {'flags': ['bateria_desconectada']}),
    ('Subir con el grupo', 'Fernanda guía al grupo hacia la sala.', {'Fernanda': 3})]),
  ('Algo en la ventana',
@@ -345,5 +345,34 @@ DECISIONES = [('Antes de salir',
     'Alonso y Tania reúnen los documentos.',
     {'Alonso': 4, 'Tania': 2, 'flags': ['objetivo_documentos']})])]
 PREGUNTAS = ['¿Cómo organizará Miguel la inspección?', '¿Qué alternativa buscará Miguel?', '¿Qué hará ante la luz desconocida?', '¿Cómo intentará conseguir ayuda?', '¿Qué propone Miguel mientras esperan?', '¿Cómo intervendrá Miguel?', '¿Qué quiere saber sobre Elena?', '¿Cómo reaccionará a la confesión?', '¿Qué examinará Miguel?', '¿Quién abrirá el sótano?', '¿Con quién bajará Miguel?', '¿Qué investigará primero?', '¿Qué información registrará?', '¿Qué hará con el panel?', '¿Cómo reaccionará a la advertencia?', '¿Cómo investigará el equipo?', '¿Cómo utilizarán la terminal?', '¿Qué hará con la señal?', '¿Responderá a la transmisión?', '¿Qué información proporcionará?', '¿Cómo reaccionará ante la fecha?', '¿Cómo responderá Miguel?', '¿Cómo ayudará a Tania?', '¿Qué hará al escuchar su nombre?', '¿Qué hará con el registro?', '¿Qué hará antes de subir?', '¿Cómo investigará la presencia?', '¿Cómo reaccionará a los golpes?', '¿Cómo protegerá al grupo?', '¿Qué propone Miguel para continuar?']
-TRANSICIONES = ['La inspección se limita al tramo más cercano de la carretera.', 'Antes de que todos entren, Miguel vuelve la vista hacia el bosque.', 'Todos regresan a la sala.', 'La lluvia continúa.', 'Lorenzo vuelve a mirar a Tania.', 'Tania respira hondo.', 'Fernanda intenta entender el motivo del viaje.', 'Tania busca algo en su mochila.', 'Del sobre extrae también una llave.', 'El grupo se dirige al pasillo.', 'Los demás esperan hasta que Miguel confirma que pueden acercarse.', 'Una carpeta queda abierta sobre la mesa.', 'Alonso se acerca al panel.', 'La luz del teléfono descubre unas letras en la pared.', 'Detrás de la estantería hay cables.', 'Alonso comprueba la alimentación.', 'El indicador de recepción parpadea.', 'La interferencia disminuye.', 'La voz continúa hablando.', 'La voz menciona una orden de mantenimiento.', 'El grupo se queda inmóvil.', 'La señal cambia de tono.', 'El indicador del monitor sigue activo.', 'Alonso examina la memoria.', 'El monitor cambia de mensaje.', 'Todos suben y cierran la puerta del sótano.', 'La sala queda en silencio.', 'Nadie abre la puerta.', 'Los golpes se detienen.', 'El grupo acuerda permanecer junto hasta que sea posible salir con seguridad.']
+TRANSICIONES = ['La inspección se limita al tramo más cercano de la carretera.', 'Antes de que todos entren, Miguel vuelve la vista hacia el bosque.', 'Todos regresan a la sala.', 'La lluvia continúa.', 'Lorenzo vuelve a mirar a Tania.', 'Tania respira hondo.', 'Fernanda intenta entender el motivo del viaje.', 'Tania busca algo en su mochila.', 'Un objeto metálico se desliza entre los papeles.', 'El grupo se dirige al pasillo.', 'Los demás esperan hasta que Miguel confirma que pueden acercarse.', 'Una carpeta queda abierta sobre la mesa.', 'Alonso se acerca al panel.', 'La luz del teléfono descubre unas letras en la pared.', 'Detrás de la estantería hay cables.', 'Alonso comprueba la alimentación.', 'El indicador de recepción parpadea.', 'La interferencia disminuye.', 'El grupo espera junto al altavoz.', 'La voz menciona una orden de mantenimiento.', 'Alonso vigila el indicador del canal.', 'El indicador de recepción parpadea.', 'El indicador del monitor sigue activo.', 'Alonso examina la memoria.', 'El monitor cambia de mensaje.', 'El grupo cierra la puerta del sótano.', 'La sala queda en silencio.', 'Nadie abre la puerta.', 'Los golpes se detienen.', 'El grupo acuerda permanecer junto hasta que sea posible salir con seguridad.']
 FINAL = '00:00 — La cabaña\nMiguel comprueba la hora. Nadie tiene ganas de dormir. A través del cristal distingue la luz roja de la montaña. Esta vez no parpadea.\nMiguel: Cuando salgamos, nadie se separa.\nFIN DEL CAPÍTULO II — LA PRIMERA TRANSMISIÓN\nPróximo capítulo: Señales en el bosque.'
+
+
+def adaptar_escena(indice, escena, flags):
+    """Aplica las consecuencias de elecciones anteriores a la escena actual."""
+    if indice == 51 and 'receptor_interrumpido' in flags:
+        return (
+            'El sótano sigue en silencio. Alonso comprueba que el interruptor quedó en APAGADO. '
+            'Antes de que retire la mano, el indicador del canal 13 se enciende y la voz vuelve por el altavoz.\n\n'
+            + escena
+        )
+    if indice == 53 and 'altavoz_silenciado' in flags:
+        return (
+            'El altavoz sigue mudo. Sobre el indicador de recepción aparece una palabra.\n'
+            'CABIN_OS: MIGUEL\n'
+            'Alonso aparta las manos del panel.\n'
+            'Fernanda: No le contestes.\n'
+            'Miguel mira el micrófono. Quiere saber cómo llegó su nombre a la pantalla.'
+        )
+    if indice == 59 and 'bateria_desconectada' in flags:
+        return (
+            'Los golpes cesan. El tono electrónico llega desde el televisor de la sala. '
+            'Alonso se asoma al sótano. El monitor sigue apagado y el cable de la batería cuelga donde lo dejó.\n'
+            'En el televisor aparece una línea de texto.\n'
+            'Televisor: V-13 / CANAL 13 / RECEPCIÓN CONFIRMADA.\n'
+            'Fernanda: No podemos esperar aquí indefinidamente.\n'
+            'Lorenzo: Quizá la estación tenga respuestas.\n'
+            'Tania: O quizá sea justo adonde quiere que vayamos.'
+        )
+    return escena

@@ -14,18 +14,23 @@ def resources(s):
         if n==56: bg='cabin_window_shadow'
         if n in (57,58): bg='cabin_front_door_dark'
         if n==59: bg='cabin_living_room'
+        if n==59 and 'bateria_desconectada' in s.flags: bg='cabin_tv'
         loops=['cabin_ambience','rain_heavy']
         if bg in ('cabin_exterior','road_landslide','forest_red_light'): loops=['forest_wind','rain_heavy']
         if 40<=n<=55: loops=['basement_ambience']
         if 47<=n<=55 or (n==46 and o>=0):
             if not (n==55 and o==1): loops.append('terminal_hum')
-        if 47<=n<=54 and not ((n==50 and o==2) or (n==52 and o==2)): loops.append('radio_static')
+        if 47<=n<=54 and not (n==50 and o==2) and 'altavoz_silenciado' not in s.flags: loops.append('radio_static')
         if s.generador_encendido and not 40<=n<=55: loops.append('generator')
         events=[]
         if o<0:
             events={30:['landslide','miguel_echo'],47:['channel_lock'],48:['operator_first'],49:['operator_identification'],50:['operator_1998'],51:['operator_elena'],52:['elena_warning'],53:['terminal_miguel'],57:['three_knocks'],58:['lorenzo_echo'],59:['terminal_final_tone']}.get(n,[])
         else:
             events={ (46,0):['terminal_start'],(46,1):['terminal_start'],(46,2):['terminal_start'],(50,1):['radio_interference'],(51,0):['operator_elena_repeat'],(54,0):['hidden_voice']}.get((n,o),[])
+        if n==51 and o<0 and 'receptor_interrumpido' in s.flags:
+            events=['terminal_start',*events]
+        if n==53 and 'altavoz_silenciado' in s.flags:
+            events=[]
         # New backgrounds already depict nighttime or dim interiors.
         return bg,dark and bg=='cabin_living_room',loops,events
     bg=BACKGROUNDS[n]

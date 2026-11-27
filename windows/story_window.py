@@ -10,6 +10,7 @@ from core.audio_manager import AudioManager
 from core.save_manager import guardar
 from story.campaign import DECISIONES, FINAL, TRANSICIONES, PUENTE
 from story.chapter_02 import PREGUNTAS as PREGUNTAS_II
+from story.chapter_02 import adaptar_escena
 
 PREGUNTAS = ['¿Qué quiere explorar Miguel primero?', '¿Cómo investigará la fecha del sistema?', '¿Qué hará con la carpeta protegida?', '¿Cómo examinará la fotografía?', '¿Qué hará con la grabación dañada?', '¿Cómo reaccionará al mensaje?', '¿Qué les contará a sus amigos?', '¿Qué explicación considera más razonable?', '¿Qué quiere preguntarle a Tania o cómo actuará?', '¿Qué hará con la computadora?', '¿Con quién compartirá lo descubierto?', '¿Dónde se instalará Miguel?', '¿Cómo investigará la fotografía de la cabaña?', '¿Cómo investigará la puerta del sótano?', '¿Qué hará con el mapa?', '¿Qué hará con la radio?', '¿Qué suministro llevará consigo?', '¿Con quién quiere pasar un rato Miguel?', '¿Qué le propone a Lorenzo sobre la estación?', '¿Qué hará con la fotografía del viaje?', '¿Cómo responderá a Tania?', '¿Cómo se preparará para la tormenta?', '¿Cómo reaccionará al apagón?', '¿Quién irá a encender el generador?', '¿Cómo reaccionará a la voz del pasillo?', '¿Qué hará con la señal de radio?', '¿Cómo investigará los pasos o protegerá al grupo?', '¿Cómo reaccionará a la transmisión del futuro?', '¿Qué hará ante la sexta presencia?', '¿Qué hará el grupo ante la alerta?']
 ETIQUETAS_OPCIONES = {8: {2: 'Ayudar a Tania'}, 10: {1: 'Investigar con Alonso y Lorenzo', 2: 'Guardar información para sí'}, 11: {0: 'Instalarse abajo', 1: 'Subir con Fernanda', 2: 'Compartir habitación con Alonso'}, 16: {0: 'Llevar botiquín', 1: 'Llevar linterna y baterías', 2: 'Llevar herramientas'}, 17: {0: 'Ir con Alonso', 1: 'Ir con Lorenzo', 2: 'Ir con Fernanda', 3: 'Ir con Tania'}, 23: {0: 'Ir con Alonso', 1: 'Enviar a Fernanda y Alonso', 2: 'Quedarse dentro'}}
@@ -82,7 +83,7 @@ def pantalla_html(n,texto,s):
             return barra+'<table width="100%" cellspacing="12"><tr><td bgcolor="#203c2a">[ DIR ]<br>Archivos</td><td bgcolor="#203c2a">[ JPG ]<br>Fotografías</td></tr><tr><td bgcolor="#203c2a">[ WAV ]<br>Grabaciones</td><td bgcolor="#203c2a">[ SYS ]<br>Sistema</td></tr></table><p>V13_ADMIN · Sesión local</p>'
         if n==2 and opcion<0:
             return barra+'<p>C:\\CABIN_OS\\</p><table width="100%" cellspacing="6">'+''.join('<tr><td bgcolor="#203c2a">[DIR] '+x+'</td></tr>' for x in ['DOCUMENTOS','FOTOGRAFIAS','MANTENIMIENTO','GRABACIONES','UMBRAL · RESTRINGIDO'])+'</table>'
-    else: barra='<table width="100%" bgcolor="#29372e"><tr><td><b>'+('TELÉFONO / GALERÍA' if n==19 else 'V-13 / RECEPTOR' if n==25 else 'V-13 / TERMINAL AUXILIAR' if n>=30 else 'V-13 / VIDEO' if n>=27 else 'DOCUMENTO FÍSICO')+'</b></td></tr></table>'
+    else: barra='<table width="100%" bgcolor="#29372e"><tr><td><b>'+('TELÉFONO / GALERÍA' if n==19 else 'V-13 / RECEPTOR' if n==25 else 'V-13 / VIDEO' if n==59 else 'V-13 / TERMINAL AUXILIAR' if n>=30 else 'V-13 / VIDEO' if n>=27 else 'DOCUMENTO FÍSICO')+'</b></td></tr></table>'
     return barra+(imagen_html(imagen) if imagen else '')+'<p style="white-space:pre-wrap">'+escape(texto).replace('\n','<br>')+'</p>'
 
 class MonitorAjustable(QTextBrowser):
@@ -90,6 +91,7 @@ class MonitorAjustable(QTextBrowser):
     def __init__(self):
         super().__init__()
         self._original = ''
+        self.escritorio = False
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._timer = QTimer(self)
@@ -123,7 +125,7 @@ class MonitorAjustable(QTextBrowser):
             super(MonitorAjustable, self).setHtml(html)
             self.document().setTextWidth(ancho)
             tam = self.document().size()
-            return tam.height() <= alto-2 and self.document().idealWidth() <= ancho+1
+            return tam.height() <= alto-2 and tam.width() <= ancho
         if not render(1):
             bajo, alto_factor = 0.05, 1.0
             for _ in range(12):
@@ -171,6 +173,7 @@ class StoryWindow(QWidget):
         QToolButton{background:transparent;border:1px solid transparent;border-radius:5px;color:#b5d4c1;font-size:12px;padding:3px} QToolButton:hover{background:#20362a;border-color:#547e65} QToolButton:disabled{color:#52685b} QPushButton:checked{background:#395849}
         QTextBrowser{background:#101713;border:0;padding:10px;font-size:16px}
         QTextBrowser#monitor{background:#08150d;color:#b1d7a7;border:5px solid #42604b;border-radius:9px;padding:8px;font-family:Consolas}
+        QTextBrowser#cabinOS{background:#080d09;color:#a6ff9c;border:1px solid #47794b;padding:15px;font-family:Consolas;font-size:16px}
         QLabel#indicacion{color:#d6e8dc;font-size:15px;font-weight:bold}
         QScrollBar:vertical{background:#101a15;width:8px} QScrollBar::handle:vertical{background:#547e65;min-height:25px;border-radius:4px} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0px}
         """)
@@ -238,7 +241,34 @@ class StoryWindow(QWidget):
             b=QPushButton(nombre); b.clicked.connect(lambda checked=False,a=archivo:self.audio.play([a])); l.addWidget(b)
         b=QPushButton('Volver'); b.clicked.connect(d.accept); l.addWidget(b); d.exec(); self.audio.skip()
     def abrir_terminal(self):
-        if self.monitor.isVisible(): self.monitor.setFocus()
+        if not self.monitor.isVisible():
+            return
+        if not self.monitor.escritorio:
+            self.monitor.setFocus()
+            return
+        dialogo = QDialog(self)
+        dialogo.setWindowTitle('CABIN_OS')
+        pantalla = self.screen().availableGeometry()
+        ancho, alto = (900, 520) if self.estado.indice == 5 else (1280, 720)
+        dialogo.resize(min(ancho, pantalla.width() - 40), min(alto, pantalla.height() - 80))
+        layout = QVBoxLayout(dialogo)
+        visor = MonitorAjustable()
+        visor.setObjectName('cabinOS')
+        visor.setOpenLinks(False)
+        visor.setHtml(self.monitor._original)
+        layout.addWidget(visor)
+        cerrar = QPushButton('Volver')
+        cerrar.clicked.connect(dialogo.accept)
+        layout.addWidget(cerrar)
+
+        def abrir_enlace(url):
+            pendiente = self.estado.pendiente
+            self.accion_monitor(url)
+            if self.estado.pendiente != pendiente:
+                dialogo.accept()
+
+        visor.anchorClicked.connect(abrir_enlace)
+        dialogo.exec()
     def ajustes(self):
         d,l=self.ventana_emergente('Configuración','settings','Preferencias y progreso',500,340)
         b=QPushButton('Guardar partida'); b.clicked.connect(self.guardar_manual); l.addWidget(b)
@@ -320,10 +350,8 @@ class StoryWindow(QWidget):
             escena=PUENTE+'\n\nCAPÍTULO II — LA PRIMERA TRANSMISIÓN\n\n'+['Fernanda recoge sus cosas para salir.','Alonso reconsidera esperar después del estruendo.','Tania intenta responder, pero todos miran hacia la carretera.'][anterior]+'\n\n'+escena
         if n==31 and 'inspeccion_entrada' in s.flags: escena='Fernanda y Lorenzo regresan hasta la entrada y describen el derrumbe.\n\n'+escena
         if n==36 and 'identificacion_vargas' in s.evidencias: escena+='\nMiguel reconoce el apellido de la identificación antigua.'
-        if n==51 and 'receptor_interrumpido' in s.flags: escena='El receptor vuelve a encenderse sin que nadie lo toque.\n\n'+escena
-        if n==53 and 'altavoz_silenciado' in s.flags: escena='El altavoz vuelve a emitir sonido a pesar de estar silenciado.\n\n'+escena
+        escena=adaptar_escena(n, escena, s.flags)
         if n==53 and 'eco_respondido' in s.flags: escena+='\nMiguel recuerda que ya había respondido a una voz desconocida.'
-        if n==59 and 'bateria_desconectada' in s.flags: escena+='\nAlonso: Pero desconectamos la batería.'
         if n==30 and len(s.historial)>=30:
             escena=escena.replace('Tania intenta responder, pero todos miran hacia la carretera.', 'Tania abre la boca para responder, pero Fernanda le pide que esperen hasta comprobar el camino.')
         if n==37 and s.confianza['Tania']>=65: escena+='\nTania: Quería contarles cuando estuviera segura de lo que había encontrado.'
@@ -334,6 +362,8 @@ class StoryWindow(QWidget):
         if n==50 and 'fecha_1998' in s.evidencias: escena+='\nMiguel recuerda la misma fecha en la computadora.'
         if n==56 and 'accesos_asegurados' in s.flags: escena+='\nFernanda comprueba desde la sala que los cierres siguen en su sitio.'
         pantalla=PANTALLAS.get(n)
+        if n==59 and 'bateria_desconectada' in s.flags:
+            pantalla='TELEVISOR\nV-13 / CANAL 13\nRECEPCIÓN CONFIRMADA'
         if 46<=n<=55:
             estados={46:'EN ESPERA',47:'CANAL 13 · SEÑAL ESTABLE',48:'RECEPCIÓN · VOZ DESCONOCIDA',49:'RECEPCIÓN · OPERADOR V-13',50:'REGISTRO · 17/10/1998',51:'RECEPCIÓN · PREGUNTA POR ELENA',52:'RECEPCIÓN · VOZ NO IDENTIFICADA',53:'RECEPCIÓN · MIGUEL',54:'MEMORIA INTERNA · REGISTRO DISPONIBLE',55:'RECEPCIÓN CONFIRMADA\nIDENTIFICACIÓN INCOMPLETA\nNO ESTABLECER CONTACTO VISUAL'}
             pantalla='TERMINAL AUXILIAR 02\n'+estados[n]
@@ -342,15 +372,35 @@ class StoryWindow(QWidget):
                 cambios={(46,0):'RECEPCIÓN ACTIVADA',(46,1):'RECEPCIÓN ACTIVADA',(46,2):'RECEPCIÓN ACTIVADA',(50,1):'INTERFERENCIA',(50,2):'RECEPTOR APAGADO',(52,2):'ALTAVOZ SILENCIADO',(53,1):'MICRÓFONO DESCONECTADO',(54,0):'REPRODUCCIÓN · SEGUNDA VOZ',(54,1):'REGISTRO EXPORTADO',(54,2):'REGISTRO PROTEGIDO',(55,1):'SIN ALIMENTACIÓN',(55,2):'FIN DE CONSULTA'}
                 if (n,o) in cambios: pantalla='TERMINAL AUXILIAR 02\n'+cambios[n,o]
                 if (n,o)==(55,2): pantalla=None
+            if pantalla and 53<=n<=55 and 'altavoz_silenciado' in s.flags:
+                pantalla+='\nALTAVOZ SILENCIADO'
+            if pantalla and 54<=n<=55 and 'microfono_desconectado' in s.flags:
+                pantalla+='\nMICRÓFONO DESCONECTADO'
         if s.pendiente and n in RESULTADOS: pantalla=RESULTADOS[n][s.historial[-1]['opcion']] or pantalla
         if pantalla and s.pendiente and n==25 and 'protocolo_emergencia_v13' in s.evidencias and s.historial[-1]['opcion']==0: pantalla+='\nSi escucha una voz familiar, no responda.'
         if n in (12,14,19): pantalla = {12:'FOTOGRAFÍA ENMARCADA',14:'MAPA DEL SECTOR V-13',19:'IMG_0042.jpg · Teléfono de Fernanda'}[n]
         if pantalla is not None:
             fuente=s.resultado if s.pendiente else escena
             mensajes=[linea for linea in fuente.splitlines() if linea.partition(':')[0] in ('CABIN_OS','Voz en pantalla','Registro','Grabación','Radio','Televisor')]
-            if mensajes and n not in (1,29): pantalla+='\n\n'+'\n'.join(mensajes)
+            if mensajes and n not in (1,29) and (n != 5 or s.pendiente): pantalla+='\n\n'+'\n'.join(mensajes)
         if s.pendiente and ((n==50 and s.historial[-1]['opcion']==2) or (n==55 and s.historial[-1]['opcion']==1)): pantalla='SIN ALIMENTACIÓN' if n==55 else 'RECEPTOR APAGADO'
-        self.b_terminal.setEnabled(pantalla is not None and (n<6 or n==9 or 46<=n<=55)); self.monitor.setVisible(pantalla is not None); self.monitor.setHtml(pantalla_html(n,pantalla or '',s)); self.monitor.setHtml(self.contenido_monitor(n,pantalla or '')) if n<6 or n==9 else None
+        escritorio = n < 6 or n == 9
+        self.monitor.escritorio = escritorio
+        self.monitor.setObjectName('cabinOS' if escritorio else 'monitor')
+        self.monitor.style().unpolish(self.monitor)
+        self.monitor.style().polish(self.monitor)
+        ancho_maximo, alto_maximo = (1280, 720) if escritorio else (620, 210)
+        self.monitor.setMaximumSize(ancho_maximo, alto_maximo)
+        self.monitor.setMinimumHeight(300 if escritorio else 140)
+        escena_layout = self.escenario.layout()
+        escena_layout.setStretch(0, 0 if escritorio else 1)
+        escena_layout.setStretch(1, 1 if escritorio else 0)
+        escena_layout.setAlignment(self.monitor, Qt.AlignmentFlag(0) if escritorio else Qt.AlignmentFlag.AlignHCenter)
+        self.b_terminal.setText('Ampliar CABIN_OS' if escritorio else 'Terminal')
+        self.b_terminal.setEnabled(pantalla is not None and (escritorio or 46<=n<=55))
+        self.monitor.setVisible(pantalla is not None)
+        html_monitor = self.contenido_monitor(n, pantalla or '') if escritorio else pantalla_html(n, pantalla or '', s)
+        self.monitor.setHtml(html_monitor)
         if n==25 and 'radio_onda_corta' in s.inventario: escena='Miguel entrega la radio a Alonso.\n\n'+escena
         if n==29 and 'pantalla_cubierta' in s.flags: escena='Alonso retira la manta al oír la alarma.\n\n'+escena
         if n==27 and not s.generador_encendido: escena='Alonso: Eso es imposible. El generador sigue apagado.\n\n'+escena
@@ -381,14 +431,18 @@ class StoryWindow(QWidget):
             return '<p align="center" style="color:#718074">SIN SEÑAL</p>'
         def enlace(texto,accion):
             return f'<a style="color:#c6e0b9;text-decoration:none;font-weight:bold" href="{accion}">{escape(texto)}</a>'
-        barra='<table width="100%" bgcolor="#34543a" cellpadding="8"><tr><td><b>CABIN_OS 1.04</b></td><td align="right">23:47</td></tr></table>'
-        barra+='<table width="100%" bgcolor="#203829" cellpadding="7"><tr>'+''.join('<td>'+enlace(t,'app:'+k)+'</td>' for k,t in [('home','Inicio'),('files','Archivos'),('photos','Fotos'),('audio','Audio'),('system','Sistema')])+'</tr></table>'
-        if n==5: barra+='<p style="color:#d6c49a">TERMINAL · CANAL DE ENTRADA ACTIVO</p>'
+        if n == 5 and not s.pendiente:
+            barra = '<table width="100%" bgcolor="#17251a" cellpadding="12"><tr><td><b>CABIN_OS // TERMINAL</b></td><td align="right">23:47</td></tr></table>'
+            mensaje = escape(pantalla).replace('\n', '<br>')
+            acciones = enlace('Responder al mensaje', 'choose:0') + ' &nbsp; ' + enlace('Cerrar terminal', 'choose:2')
+            return barra + '<p style="color:#a0c795">' + mensaje + '</p><p>' + acciones + '</p>'
+        barra='<table width="100%" bgcolor="#17251a" cellpadding="12"><tr><td><b>CABIN_OS | SISTEMA LOCAL</b></td><td align="right">23:47</td></tr></table>'
+        barra+='<table width="100%" bgcolor="#203829" cellpadding="4"><tr>'+''.join('<td>'+enlace(t,'app:'+k)+'</td>' for k,t in [('home','Inicio'),('files','Archivos'),('photos','Fotos'),('audio','Audio'),('system','Sistema')])+'</tr></table>'
         if s.pendiente:
             contenido=pantalla_html(n,pantalla,s)
             return contenido
         if n==0:
-            cuerpo='<h2>Escritorio local</h2><table width="100%" cellspacing="12" cellpadding="16">'
+            cuerpo='<h2 align="center" style="font-size:26px">BIENVENIDO AL SISTEMA CABIN_OS</h2><table width="100%" cellspacing="6" cellpadding="10">'
             for fila in [[('▣  Archivos','choose:0'),('▧  Fotografías','choose:2')],[('▤  Sistema','choose:1'),('♫  Grabaciones','app:audio')]]:
                 cuerpo+='<tr>'+''.join('<td bgcolor="#294332">'+enlace(t,k)+'</td>' for t,k in fila)+'</tr>'
             cuerpo+='</table><p>Seleccione una aplicación para comenzar la investigación.</p>'
@@ -399,12 +453,10 @@ class StoryWindow(QWidget):
         elif n==4:
             cuerpo='<h3>PRUEBA_04.wav</h3><p>00:08 / 00:08</p><p style="font-size:28px">▂▅▃▆▂▇▃▁▅▂</p><p>'+enlace('Reproducir nuevamente','choose:0')+' &nbsp; '+enlace('Cerrar reproductor','choose:2')+'</p><p>Registro de prueba número cuatro... diecisiete de octubre... ¿puede escucharme?</p>'
         elif n==1:
-            cuerpo='<h3>Información del sistema</h3><table width="100%" cellpadding="8">'+''.join('<tr><td bgcolor="#203829">'+a+'</td><td>'+b+'</td></tr>' for a,b in [('Versión','1.04'),('Fecha','17/10/1998'),('Hora','23:47:12'),('Usuario','V13_ADMIN'),('Red','INACTIVA'),('EcH','0')])+'</table><p>'+enlace('Ajustar reloj','choose:2')+'</p>'
-        elif n==5:
-            cuerpo='<p style="color:#a0c795">'+escape(pantalla).replace('\n','<br>')+'</p><p>'+enlace('Responder al mensaje','choose:0')+' &nbsp; '+enlace('Cerrar terminal','choose:2')+'</p>'
+            cuerpo='<h3>Información del sistema</h3><table width="100%" cellpadding="3">'+''.join('<tr><td bgcolor="#203829">'+a+'</td><td>'+b+'</td></tr>' for a,b in [('Versión','1.04'),('Fecha','17/10/1998'),('Hora','23:47:12'),('Usuario','V13_ADMIN'),('Red','INACTIVA'),('EcH','0')])+'</table><p>'+enlace('Ajustar reloj','choose:2')+'</p>'
         else:
             cuerpo='<h3>Control de alimentación</h3><p>'+enlace('Apagar sistema','choose:0')+' &nbsp; '+enlace('Desconectar','choose:1')+'</p>'
-        return barra+cuerpo+'<p style="color:#819c80">V13_ADMIN · SESIÓN LOCAL · RED INACTIVA</p>'
+        return barra+cuerpo
     def accion_monitor(self,url):
         accion=url.toString(); s=self.estado; n=s.indice
         if not (n<6 or n==9): return

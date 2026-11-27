@@ -29,6 +29,7 @@ class GameState:
         _, resultado, efectos = opciones[opcion]
         n = self.indice + 1
         f, e, inv = self.flags, self.evidencias, self.inventario
+        ruta_ya_conocida = 'ruta_alternativa_conocida' in f
         for k,v in efectos.items():
             if k in self.confianza: self.confianza[k] += v
             elif k in ('flags','evidencias'):
@@ -86,6 +87,16 @@ class GameState:
         if n==30:
             evidencia('alerta_emergencia_v13')
             if opcion==2 and self.confianza['Tania']+3>=65: self.confianza['Tania']+=3; extra.append('Tania: Tiene que ver con alguien de mi familia.')
+        if n == 32 and opcion == 0 and ruta_ya_conocida:
+            resultado = (
+                'Miguel recuerda el sendero de servicio que marcaron en el mapa. '
+                'Podría rodear el derrumbe, pero tendrán que comprobar si la lluvia lo dejó transitable.'
+            )
+        if n == 60 and opcion == 1 and 'ruta_alternativa_conocida' in f:
+            resultado = (
+                'Miguel señala el sendero de servicio en el mapa. '
+                'Fernanda propone comprobar ese tramo al amanecer antes de decidir si los cinco pueden cruzarlo.'
+            )
         self.confianza={k:max(0,min(100,v)) for k,v in self.confianza.items()}
         self.exposicion=max(0,min(100,self.exposicion)); self.estabilidad=max(0,min(100,self.estabilidad))
         self.historial.append({'id':f'DEC-{n:03}','opcion':opcion})
