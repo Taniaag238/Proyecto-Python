@@ -1,5 +1,7 @@
-from dataclasses import dataclass, field, asdict
-from story.campaign import DECISIONES
+from dataclasses import dataclass, field
+from story.campaign import DECISIONES, INICIO_III, INICIO_IV, decision_actual
+from story.estado_bosque import aplicar_consecuencias
+from story.future_rules import MUERTES, aplicar_continuidad
 
 @dataclass
 class GameState:
@@ -17,6 +19,11 @@ class GameState:
     resultado: str = ''
     pendiente: bool = False
     indice: int = 0
+    notas_evidencias: dict = field(default_factory=dict)
+    lesiones: dict = field(default_factory=dict)
+    cansancio: int = 0
+    orientacion: str = 'sin_confirmar'
+    portador_cinta: str = ''
 
     def add(self, campo, valor):
         lista = getattr(self,campo)
@@ -24,19 +31,29 @@ class GameState:
 
     def elegir(self, opcion):
         if self.pendiente or self.indice >= len(DECISIONES): raise ValueError('No hay decisión disponible')
-        opciones = DECISIONES[self.indice][3]
-        if not 0 <= opcion < len(opciones): raise ValueError('Opción inválida')
+        _, _, escena, opciones = decision_actual(self)
+        if type(opcion) is not int or not 0 <= opcion < len(opciones): raise ValueError('Opción inválida')
         _, resultado, efectos = opciones[opcion]
         n = self.indice + 1
         f, e, inv = self.flags, self.evidencias, self.inventario
         ruta_ya_conocida = 'ruta_alternativa_conocida' in f
+        pistas_previas = len(e)
         for k,v in efectos.items():
             if k in self.confianza: self.confianza[k] += v
             elif k in ('flags','evidencias'):
                 for item in v: self.add(k,item)
             elif k == 'inventario':
-                for item,cantidad in v.items(): inv[item] = inv.get(item,0)+cantidad
+                for item, cantidad in v.items():
+                    total = inv.get(item, 0) + cantidad
+                    if total > 0:
+                        inv[item] = total
+                    else:
+                        inv.pop(item, None)
             elif k in ('exposicion','estabilidad'): setattr(self,k,getattr(self,k)+v)
+            elif k == 'vivos':
+                persona = MUERTES.get(n)
+                if persona and v.get(persona) is False:
+                    self.vivos[persona] = False
             else: setattr(self,k,v)
         extra = []
         def flag(x): self.add('flags',x)
@@ -97,10 +114,18 @@ class GameState:
                 'Miguel señala el sendero de servicio en el mapa. '
                 'Fernanda propone comprobar ese tramo al amanecer antes de decidir si los cinco pueden cruzarlo.'
             )
+        if self.indice >= INICIO_IV:
+            aplicar_continuidad(self, opcion, efectos)
+        elif self.indice >= INICIO_III:
+            aplicar_consecuencias(self, opcion, efectos)
         self.confianza={k:max(0,min(100,v)) for k,v in self.confianza.items()}
         self.exposicion=max(0,min(100,self.exposicion)); self.estabilidad=max(0,min(100,self.estabilidad))
         self.historial.append({'id':f'DEC-{n:03}','opcion':opcion})
         self.resultado='\n\n'.join([resultado]+extra); self.pendiente=True
+        if self.indice >= INICIO_III:
+            for pista in e[pistas_previas:]:
+                con_escena = self.indice >= INICIO_IV or pista == 'conversacion_medianoche'
+                self.notas_evidencias[pista] = f'{escena}\n\n{resultado}' if con_escena else resultado
         return self.resultado
 
     def avanzar(self):

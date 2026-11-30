@@ -1,5 +1,7 @@
+from dataclasses import replace
 from html import escape
 from pathlib import Path
+import re
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QTextBrowser,QMessageBox,QGridLayout,QSizePolicy,QFrame,QScrollArea,QStyle,QDialog,QToolButton,QSlider)
 from PySide6.QtCore import Qt, QPointF, QTimer, QSize, QByteArray
 from PySide6.QtGui import QPainter,QPixmap,QColor,QTextCursor,QPen,QBrush,QFont,QPolygonF,QIcon
@@ -8,17 +10,29 @@ from core.game_engine import GameState
 from core.resources import resources
 from core.audio_manager import AudioManager
 from core.save_manager import guardar
-from story.campaign import DECISIONES, FINAL, TRANSICIONES, PUENTE
+from core.presentacion import resultado_visible
+from story.campaign import (
+    CAPITULOS, DECISIONES, DECISIONES_POR_CAPITULO, INICIO_III, INICIO_IV, NUMEROS_ROMANOS,
+    TITULOS, PUENTE, cierre_capitulo, decision_actual, transicion_actual,
+)
 from story.chapter_02 import PREGUNTAS as PREGUNTAS_II
 from story.chapter_02 import adaptar_escena
+from story.chapter_03 import EVIDENCIAS as EVIDENCIAS_III
+from story.chapter_03 import LUGARES as LUGARES_III, PREGUNTAS as PREGUNTAS_III
+from story.evidence_catalog import EVIDENCIAS as CATALOGO, archivo_disponible, es_documento
+from story.future_rules import corte_activo
 
 PREGUNTAS = ['¿Qué quiere explorar Miguel primero?', '¿Cómo investigará la fecha del sistema?', '¿Qué hará con la carpeta protegida?', '¿Cómo examinará la fotografía?', '¿Qué hará con la grabación dañada?', '¿Cómo reaccionará al mensaje?', '¿Qué les contará a sus amigos?', '¿Qué explicación considera más razonable?', '¿Qué quiere preguntarle a Tania o cómo actuará?', '¿Qué hará con la computadora?', '¿Con quién compartirá lo descubierto?', '¿Dónde se instalará Miguel?', '¿Cómo investigará la fotografía de la cabaña?', '¿Cómo investigará la puerta del sótano?', '¿Qué hará con el mapa?', '¿Qué hará con la radio?', '¿Qué suministro llevará consigo?', '¿Con quién quiere pasar un rato Miguel?', '¿Qué le propone a Lorenzo sobre la estación?', '¿Qué hará con la fotografía del viaje?', '¿Cómo responderá a Tania?', '¿Cómo se preparará para la tormenta?', '¿Cómo reaccionará al apagón?', '¿Quién irá a encender el generador?', '¿Cómo reaccionará a la voz del pasillo?', '¿Qué hará con la señal de radio?', '¿Cómo investigará los pasos o protegerá al grupo?', '¿Cómo reaccionará a la transmisión del futuro?', '¿Qué hará ante la sexta presencia?', '¿Qué hará el grupo ante la alerta?']
 ETIQUETAS_OPCIONES = {8: {2: 'Ayudar a Tania'}, 10: {1: 'Investigar con Alonso y Lorenzo', 2: 'Guardar información para sí'}, 11: {0: 'Instalarse abajo', 1: 'Subir con Fernanda', 2: 'Compartir habitación con Alonso'}, 16: {0: 'Llevar botiquín', 1: 'Llevar linterna y baterías', 2: 'Llevar herramientas'}, 17: {0: 'Ir con Alonso', 1: 'Ir con Lorenzo', 2: 'Ir con Fernanda', 3: 'Ir con Tania'}, 23: {0: 'Ir con Alonso', 1: 'Enviar a Fernanda y Alonso', 2: 'Quedarse dentro'}}
 
-PREGUNTAS += PREGUNTAS_II
+PREGUNTAS += PREGUNTAS_II + PREGUNTAS_III
+PREGUNTAS += [pregunta for capitulo in CAPITULOS[3:] for pregunta in capitulo.PREGUNTAS]
+CLAVES_EVIDENCIA_III = frozenset(EVIDENCIAS_III.values())
 PERSONAJES={'Miguel','Alonso','Lorenzo','Fernanda','Tania','Radio','Grabación','Registro','Televisor','CABIN_OS','Operador'}
 LUGARES=['Sala · Computadora']*6+['Cocina']*3+['Sala · Computadora','Cocina','Habitaciones','Pasillo','Pasillo · Sótano','Sala','Sala','Cocina','Cocina','Sala','Sala','Sala · Ventana','Cabaña','Sala','Cabaña · Generador','Sala · Pasillo','Sala · Radio','Sala · Escaleras','Sala · Televisor','Sala · Televisor','Sala · Televisor']
 LUGARES += ["Sala · Entrada"]*3+["Sala"]*7+["Sótano"]*16+["Sala · Ventana","Sala · Entrada","Sala · Entrada","Sala"]
+LUGARES += LUGARES_III
+LUGARES += [lugar for capitulo in CAPITULOS[3:] for lugar in capitulo.LUGARES]
 PANTALLAS={0:'ESCRITORIO\n\n[ ARCHIVOS ]  [ FOTOGRAFÍAS ]\n[ SISTEMA ]   [ GRABACIONES ]',1:'INFORMACIÓN DEL SISTEMA\n\nVersión: 1.04\nFecha: 17/10/1998  23:47:12\nUsuario: V13_ADMIN\nRed: inactiva   EcH=0',2:'EXPLORADOR\n\nDOCUMENTOS / FOTOGRAFÍAS\nMANTENIMIENTO / GRABACIONES\nUMBRAL [RESTRINGIDO]',3:'VISOR DE IMÁGENES\n\nIMG_017.jpg\n17/10/1998\n[ Personal frente a una torre ]',4:'REPRODUCTOR\n\nPRUEBA_04.wav  ·  00:08\n▂▅▃▆▂▇▃▁▅▂\nRegistro de prueba número cuatro...',5:'TERMINAL\n\nRed inactiva · Origen desconocido\nEcH=1\n> ¿PUEDES ESCUCHARME, MIGUEL?',9:'ESCRITORIO\n\nCABIN_OS · Sistema activo',25:'RADIO V-13\n\nSW · Interferencia\n▂▅▃▆▂▇▃▁▅▂',27:'CAM 01  ·  21:17:04\n\n[ Imagen de la sala ]\nCinco personas · Señal inestable',28:'CAM 01  ·  21:17:04\n\nPRESENCIAS DETECTADAS: 06',29:'V-13 / ALERTA DE EMERGENCIA\n\nPRESENCIA NO IDENTIFICADA\nNO CONFÍE EN LAS VOCES\nNO RESPONDA A SU PROPIA VOZ\nLA TRANSMISIÓN YA HA COMENZADO.'}
 RESULTADOS={0:['EXPLORADOR\nDOCUMENTOS / MANTENIMIENTO','SISTEMA LOCAL\nRed: inactiva','GALERÍA\n[ Instalaciones y personal ]'],1:[None,None,'ERROR 013 — RELOJ PROTEGIDO'],2:['UMBRAL\nUsuario: V13_ADMIN\nIntroduzca contraseña: ********','UMBRAL\nProtección independiente','REGISTRO DE MANTENIMIENTO\nResponsable: E. Vargas\nReferencia: V-13\nProtocolo P04'],3:['IMG_017.jpg · AMPLIACIÓN\nE. VARGAS — PERSONAL DE INVESTIGACIÓN',None,None],4:['PRUEBA_04.wav\nNo responde... está repitiendo...',None,'REPRODUCTOR CERRADO'],5:['> ¿Quién eres?\nIDENTIFICACIÓN RECIBIDA\nGRACIAS, MIGUEL. EcH=2','CANAL ACTIVO\nConexión externa inactiva\nERROR DE IDENTIFICACIÓN','MIGUEL.\n[ Terminal cerrada ]'],9:['SISTEMA APAGADO','SIN ALIMENTACIÓN','SISTEMA ACTIVO'],25:['...estación V-13...\n...no respondan...','REGISTRO DE AUDIO\n...protocolo... frecuencia... diecisiete...','RADIO APAGADA'],27:[None,None,'CAM 01\n[ Predicción alterada ]'],28:['CAM 01\n[ Figura desconocida ]',None,'PANTALLA CUBIERTA']}
 
@@ -45,14 +59,17 @@ def icono(nombre,tamano=32):
     painter=QPainter(pix); QSvgRenderer(QByteArray(svg.encode())).render(painter); painter.end(); pix.setDevicePixelRatio(2)
     return QIcon(pix)
 
-def separar(texto, dispositivo=False):
+def separar(texto, dispositivo=False, *, dialogo_en_linea=False):
+    if dialogo_en_linea:
+        texto = re.sub(r' ?\[([^\[\]\n]+)\]:', r'\n\1:', texto)
     partes=[]
     for linea in texto.splitlines():
         linea=linea.strip()
         if not linea: continue
         nombre,sep,frase=linea.partition(':')
         if dispositivo and nombre in ('CABIN_OS','Voz en pantalla','Registro','Grabación','Radio','Televisor'): continue
-        if sep and (nombre in PERSONAJES or nombre=='Operador' or nombre.startswith('Voz')):
+        if sep and (nombre in PERSONAJES or nombre=='Operador' or nombre.startswith('Voz') or
+                    (dialogo_en_linea and nombre.endswith(', cinta'))):
             partes.append(f'<p style="margin:9px 0"><b>[{escape(nombre)}]:</b> {escape(frase.strip())}</p>')
         else: partes.append(f'<p style="margin:10px 0;color:#b8bdb5"><i>{escape(linea)}</i></p>')
     return ''.join(partes)
@@ -60,6 +77,14 @@ def separar(texto, dispositivo=False):
 
 IMAGEN_EVIDENCIA={'identificacion_vargas':'archivo_zoom','residencia_auxiliar_v13':'cabana','sendero_antiguo':'cabana','ubicacion_estacion_v13':'mapa','figura_en_bosque':'viaje_zoom','fotografia_viaje_original':'viaje','transmision_futura':'camara','angulo_imposible':'camara','sexto_integrante':'seis'}
 IMAGEN_EVIDENCIA.update({'luz_intermitente': 'ev024_luz_intermitente', 'carta_elena': 'ev025_carta_elena', 'fotografia_familiar': 'ev026_fotografia_familiar', 'registro_personal': 'ev027_registro_personal', 'director_proyecto': 'ev028_director', 'participacion_elena': 'ev029_expediente_elena', 'proyecto_umbral': 'ev030_proyecto_umbral', 'advertencia_sotano': 'ev031_advertencia_sotano', 'manual_terminal': 'ev032_manual_operacion', 'canal_activo': 'ev033_canal_activo', 'comunicacion_1998': 'ev034_comunicacion_1998', 'segunda_voz_terminal': 'ev035_voz_oculta', 'registro_transmision': 'ev036_registro_transmision', 'advertencia_contacto_visual': 'ev037_contacto_visual', 'figura_exterior': 'ev038_figura_exterior', 'imitacion_lorenzo': 'ev039_imitacion_lorenzo'})
+
+def tiene_imagen_evidencia(clave):
+    ficha = CATALOGO.get(clave)
+    if ficha:
+        return ficha['tipo'] == 'imagen' and archivo_disponible(ficha) is not None
+    nombre = IMAGEN_EVIDENCIA.get(clave)
+    return bool(nombre and (Path(__file__).resolve().parents[1] / 'assets' / 'evidences' / (nombre + '.png')).is_file())
+
 
 def imagen_html(nombre):
     ruta=Path(__file__).resolve().parents[1]/'assets'/'evidences'/(nombre+'.png')
@@ -83,8 +108,34 @@ def pantalla_html(n,texto,s):
             return barra+'<table width="100%" cellspacing="12"><tr><td bgcolor="#203c2a">[ DIR ]<br>Archivos</td><td bgcolor="#203c2a">[ JPG ]<br>Fotografías</td></tr><tr><td bgcolor="#203c2a">[ WAV ]<br>Grabaciones</td><td bgcolor="#203c2a">[ SYS ]<br>Sistema</td></tr></table><p>V13_ADMIN · Sesión local</p>'
         if n==2 and opcion<0:
             return barra+'<p>C:\\CABIN_OS\\</p><table width="100%" cellspacing="6">'+''.join('<tr><td bgcolor="#203c2a">[DIR] '+x+'</td></tr>' for x in ['DOCUMENTOS','FOTOGRAFIAS','MANTENIMIENTO','GRABACIONES','UMBRAL · RESTRINGIDO'])+'</table>'
-    else: barra='<table width="100%" bgcolor="#29372e"><tr><td><b>'+('TELÉFONO / GALERÍA' if n==19 else 'V-13 / RECEPTOR' if n==25 else 'V-13 / VIDEO' if n==59 else 'V-13 / TERMINAL AUXILIAR' if n>=30 else 'V-13 / VIDEO' if n>=27 else 'DOCUMENTO FÍSICO')+'</b></td></tr></table>'
+    else: barra='<table width="100%" bgcolor="#29372e"><tr><td><b>'+('TELÉFONO / GALERÍA' if n==19 else 'V-13 / RECEPTOR' if n==25 else 'V-13 / VIDEO' if n==59 else 'V-13 / CONTROL' if n>=INICIO_IV else 'V-13 / TERMINAL AUXILIAR' if n>=30 else 'V-13 / VIDEO' if n>=27 else 'DOCUMENTO FÍSICO')+'</b></td></tr></table>'
     return barra+(imagen_html(imagen) if imagen else '')+'<p style="white-space:pre-wrap">'+escape(texto).replace('\n','<br>')+'</p>'
+
+
+MONITORES_V13 = {
+    160: 'MONITOR DEL GRUPO', 183: 'CONSOLA AISLADA', 187: 'PANEL DE OBSERVACIÓN',
+    192: 'IMAGEN FIJA', 219: 'FOTOGRAMA DE LA CABAÑA', 250: 'CONTROL AISLADO',
+    272: 'TRANSMISOR PRINCIPAL ACTIVO', 273: 'SALIDA EXTERIOR', 277: 'IMAGEN DE MIGUEL',
+    283: 'SESIÓN DE OBSERVACIÓN', 284: 'CIERRE DEL TRANSMISOR', 285: 'INDICADOR DEL TRANSMISOR',
+}
+MONITORES_APAGADOS = {(187, 1), (219, 2), (277, 0)}
+
+
+def monitor_v13(estado):
+    numero = estado.indice + 1
+    texto = MONITORES_V13.get(numero)
+    if texto is None:
+        return None
+    opcion = estado.historial[-1]['opcion'] if estado.pendiente else -1
+    if (numero, opcion) in MONITORES_APAGADOS:
+        return None
+    if numero == 273 and 'salida_senal_bloqueada' in estado.flags:
+        texto += '\nCANAL AISLADO'
+    if numero == 283 and 'sesion_cerrada' in estado.flags:
+        texto += '\nSESIÓN CERRADA'
+    if numero == 285 and estado.pendiente and opcion == 0:
+        texto += '\n' + ('DETENIDO' if corte_activo(estado.flags) else 'ACTIVO')
+    return texto
 
 class MonitorAjustable(QTextBrowser):
     """Ajusta el documento completo al espacio visible, conservando enlaces."""
@@ -92,7 +143,7 @@ class MonitorAjustable(QTextBrowser):
         super().__init__()
         self._original = ''
         self.escritorio = False
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -126,8 +177,8 @@ class MonitorAjustable(QTextBrowser):
             self.document().setTextWidth(ancho)
             tam = self.document().size()
             return tam.height() <= alto-2 and tam.width() <= ancho
-        if not render(1):
-            bajo, alto_factor = 0.05, 1.0
+        if not render(1.25):
+            bajo, alto_factor = 0.85, 1.25
             for _ in range(12):
                 medio = (bajo+alto_factor)/2
                 if render(medio): bajo = medio
@@ -139,6 +190,23 @@ class MonitorAjustable(QTextBrowser):
 class Escenario(QFrame):
     def __init__(self):
         super().__init__(); self.imagen=QPixmap(); self.oscuro=False; self.setMinimumSize(320,300)
+        self.monitor_principal = False
+        QVBoxLayout(self)
+        self.ajustar_margenes()
+
+    def configurar_monitor(self, principal):
+        self.monitor_principal = principal
+        self.ajustar_margenes()
+
+    def ajustar_margenes(self):
+        horizontal = round(self.width() * .03) if self.monitor_principal else 16
+        vertical = round(self.height() * .03) if self.monitor_principal else 16
+        self.layout().setContentsMargins(horizontal, vertical, horizontal, vertical)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.ajustar_margenes()
+
     def cambiar(self,nombre,oscuro):
         base=Path(__file__).resolve().parents[1]/'assets'/'backgrounds'
         variante=base/(nombre+'_dark.png')
@@ -153,9 +221,11 @@ class Escenario(QFrame):
         p.fillRect(self.rect(),QColor(0,0,0,85 if self.oscuro else 0))
 
 class StoryWindow(QWidget):
-    def __init__(self,estado=None):
+    def __init__(self,estado=None, *, capitulo_aislado=None):
         super().__init__()
         self.estado=estado or GameState()
+        self.capitulo_aislado = capitulo_aislado
+        self.limite = capitulo_aislado * DECISIONES_POR_CAPITULO if capitulo_aislado else len(DECISIONES)
         self.audio=AudioManager(self); self._audio_key=None
         self.setWindowTitle('Frecuencia Muerta')
         self.resize(1440,850); self.setMinimumSize(1000,650)
@@ -189,7 +259,7 @@ class StoryWindow(QWidget):
         menu.addStretch()
         izquierda=QVBoxLayout(); izquierda.setSpacing(8); cuerpo.addLayout(izquierda,3)
         self.escenario=Escenario(); self.escenario.setObjectName('escenario'); izquierda.addWidget(self.escenario,1)
-        escena_layout=QVBoxLayout(self.escenario); escena_layout.setContentsMargins(16,16,16,16)
+        escena_layout=self.escenario.layout()
         self.monitor=MonitorAjustable(); self.monitor.setObjectName('monitor'); self.monitor.setOpenLinks(False); self.monitor.anchorClicked.connect(self.accion_monitor)
         self.monitor.setMinimumHeight(140); self.monitor.setMaximumHeight(210); self.monitor.setMaximumWidth(620); self.monitor.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); escena_layout.addStretch(1); escena_layout.addWidget(self.monitor,0,Qt.AlignmentFlag.AlignHCenter)
         elecciones=QFrame(); elecciones.setObjectName('elecciones'); izquierda.addWidget(elecciones)
@@ -227,33 +297,59 @@ class StoryWindow(QWidget):
         texto=QLabel(mensaje); texto.setWordWrap(True); l.addWidget(texto,1)
         b=QPushButton('Aceptar'); b.clicked.connect(d.accept); l.addWidget(b); d.exec()
     def documentos(self):
-        self.archivo_filtrado('Documentos',lambda k:any(x in k for x in ('registro','carta','manual','fecha','protocolo','personal','proyecto','director','advertencia','canal')))
+        self.archivo_filtrado('Documentos',lambda k: es_documento(k) if k in CATALOGO else any(x in k for x in ('registro','carta','manual','fecha','protocolo','personal','proyecto','director','advertencia','canal')))
     def archivo_filtrado(self,titulo,filtro):
         d,l=self.ventana_emergente(titulo,'folder','Archivos descubiertos durante la partida',620,440); v=QTextBrowser(); l.addWidget(v)
-        v.setHtml(''.join('<h3>'+escape(k.replace('_',' ').capitalize())+'</h3>' for k in self.estado.evidencias if filtro(k)) or 'No hay archivos descubiertos.'); b=QPushButton('Volver'); b.clicked.connect(d.accept); l.addWidget(b); d.exec()
+        v.setHtml(''.join(self.html_evidencia(k) if k in CATALOGO else '<h3>'+escape(k.replace('_',' ').capitalize())+'</h3>' for k in self.estado.evidencias if filtro(k)) or 'No hay archivos descubiertos.'); b=QPushButton('Volver'); b.clicked.connect(d.accept); l.addWidget(b); d.exec()
     def grabaciones(self):
         d,l=self.ventana_emergente('Grabaciones','audio','Archivo sonoro recuperado',560,380)
         pistas={'voz_secundaria':('Prueba 04 alterada','prueba_04_replay'),'grabacion_radio':('Registro de radio','radio_protocol'),'advertencia_radio':('Advertencia de radio','radio_warning')}
         pistas.update({'comunicacion_1998':('Comunicación de 1998','operator_1998'),'segunda_voz_terminal':('Segunda voz oculta','hidden_voice'),'imitacion_lorenzo':('Imitación de Lorenzo','lorenzo_echo')})
         disponibles=[v for k,v in pistas.items() if k in self.estado.evidencias and (self.audio.root/'recordings'/(v[1]+'.wav')).is_file()]
-        if not disponibles: l.addWidget(QLabel('No hay grabaciones disponibles.'))
-        for nombre,archivo in disponibles:
-            b=QPushButton(nombre); b.clicked.connect(lambda checked=False,a=archivo:self.audio.play([a])); l.addWidget(b)
-        b=QPushButton('Volver'); b.clicked.connect(d.accept); l.addWidget(b); d.exec(); self.audio.skip()
+        nuevas = [CATALOGO[k] for k in self.estado.evidencias if k in CATALOGO and CATALOGO[k]['tipo'] == 'audio']
+        for ficha in nuevas:
+            ruta = archivo_disponible(ficha)
+            if ruta:
+                disponibles.append(('Reproducir ' + ficha['titulo'], ruta.stem))
+        if not disponibles and not nuevas: l.addWidget(QLabel('No hay grabaciones disponibles.'))
+        reproduccion_iniciada = False
+
+        def reproducir(archivo):
+            nonlocal reproduccion_iniciada
+            reproduccion_iniciada = True
+            self.audio.play([archivo])
+
+        if nuevas:
+            vista = QTextBrowser()
+            vista.setHtml(''.join(self.html_evidencia(ficha['clave']) for ficha in nuevas))
+            l.addWidget(vista, 1)
+        if disponibles:
+            area = QScrollArea()
+            area.setWidgetResizable(True)
+            contenido = QWidget()
+            lista = QVBoxLayout(contenido)
+            for nombre, archivo in disponibles:
+                boton = QPushButton(nombre)
+                boton.clicked.connect(lambda checked=False, ruta=archivo: reproducir(ruta))
+                lista.addWidget(boton)
+            lista.addStretch()
+            area.setWidget(contenido)
+            l.addWidget(area, 1)
+        b=QPushButton('Volver'); b.clicked.connect(d.accept); l.addWidget(b); d.exec()
+        if reproduccion_iniciada:
+            self.audio.skip()
+        d.deleteLater()
     def abrir_terminal(self):
         if not self.monitor.isVisible():
             return
-        if not self.monitor.escritorio:
-            self.monitor.setFocus()
-            return
         dialogo = QDialog(self)
-        dialogo.setWindowTitle('CABIN_OS')
+        dialogo.setWindowTitle('CABIN_OS' if self.monitor.escritorio else 'Terminal V-13')
         pantalla = self.screen().availableGeometry()
         ancho, alto = (900, 520) if self.estado.indice == 5 else (1280, 720)
         dialogo.resize(min(ancho, pantalla.width() - 40), min(alto, pantalla.height() - 80))
         layout = QVBoxLayout(dialogo)
         visor = MonitorAjustable()
-        visor.setObjectName('cabinOS')
+        visor.setObjectName('cabinOS' if self.monitor.escritorio else 'monitor')
         visor.setOpenLinks(False)
         visor.setHtml(self.monitor._original)
         layout.addWidget(visor)
@@ -278,9 +374,16 @@ class StoryWindow(QWidget):
         d,l=self.ventana_emergente('Personajes','users','Estado de los integrantes',750,540); v=QTextBrowser(); l.addWidget(v)
         raiz=Path(__file__).resolve().parents[1]/'assets'/'characters'
         contenido=[]
+        lesiones = {'leve': 'Lesión leve', 'atendida_parcial': 'Lesión atendida parcialmente',
+                    'atendida': 'Lesión atendida'}
         for nombre,vivo in self.estado.vivos.items():
-            ruta=raiz/(nombre.lower()+'.png'); foto=f'<img src="{ruta.as_uri()}" width="110">' if ruta.is_file() else ''
-            contenido.append(f'<tr><td>{foto}</td><td><h3>{escape(nombre)}</h3>{"Con vida" if vivo else "Fallecido"}</td></tr>')
+            ruta=raiz/(nombre+'.png'); foto=f'<img src="{ruta.as_uri()}" width="110">' if ruta.is_file() else ''
+            estado = ['Con vida' if vivo else 'Fallecido']
+            if vivo and nombre in self.estado.lesiones:
+                estado.append(lesiones[self.estado.lesiones[nombre]])
+            if vivo and nombre == 'Miguel' and self.estado.cansancio:
+                estado.append('Cansado')
+            contenido.append(f'<tr><td>{foto}</td><td><h3>{escape(nombre)}</h3>{" · ".join(estado)}</td></tr>')
         v.setHtml('<table cellspacing="12">'+''.join(contenido)+'</table>'); b=QPushButton('Volver'); b.clicked.connect(d.accept); l.addWidget(b); d.exec()
     def cerrar_final(self):
         if self.audio.busy():
@@ -289,9 +392,14 @@ class StoryWindow(QWidget):
     def closeEvent(self,event):
         self.audio.stop(); super().closeEvent(event)
     def guardar(self):
+        if self.capitulo_aislado:
+            return False
         try: guardar(self.estado); return True
         except OSError as ex: self.aviso('Error de guardado',str(ex)); return False
     def guardar_manual(self):
+        if self.capitulo_aislado:
+            self.aviso('Prueba de capítulo', 'El progreso de prueba se mantiene en esta ventana.')
+            return
         if self.guardar(): self.aviso('Guardado','Progreso guardado.')
     def inventario(self):
         datos={
@@ -301,6 +409,7 @@ class StoryWindow(QWidget):
             'kit_herramientas':('Kit de herramientas','tools','Herramientas para inspeccionar y reparar equipos.','Cantidad'),
             'mapa_sector_v13':('Mapa del sector V-13','map','Referencia de caminos y alrededores de la estación.','Cantidad'),
             'radio_onda_corta':('Radio de onda corta','radio','Receptor portátil; no permite transmitir.','Cantidad'),
+            'cinta_04':('Cinta 04','audio','Cinta recuperada del puesto de relevo.','Cantidad'),
             'llave_sotano':('Llave del sótano','key','Llave de acceso al nivel inferior de la residencia.','Cantidad'),
             'memoria_terminal':('Registro de terminal','memory','Registro conservado de la terminal auxiliar.','Cantidad')}
         objetos=[(k,v) for k,v in self.estado.inventario.items() if v>0]
@@ -321,11 +430,29 @@ class StoryWindow(QWidget):
     def evidencias(self):
         d,l=self.ventana_emergente('Evidencias','search','Pistas recopiladas durante la investigación',700,540)
         vista=QTextBrowser(); l.addWidget(vista)
-        contenido=[]
-        for k in self.estado.evidencias:
-            contenido.append('<h3>'+escape(k.replace('_',' ').capitalize())+'</h3>')
-            if k in IMAGEN_EVIDENCIA: contenido.append(imagen_html(IMAGEN_EVIDENCIA[k]))
-        vista.setHtml(''.join(contenido) or 'Sin evidencias'); cerrar=QPushButton('Cerrar'); cerrar.clicked.connect(d.accept); l.addWidget(cerrar); d.exec()
+        vista.setHtml(''.join(self.html_evidencia(k) for k in self.estado.evidencias if tiene_imagen_evidencia(k)) or 'Sin evidencias visuales'); cerrar=QPushButton('Cerrar'); cerrar.clicked.connect(d.accept); l.addWidget(cerrar); d.exec()
+    def html_evidencia(self, clave):
+        ficha = CATALOGO.get(clave)
+        if ficha:
+            titulo = f"{ficha['id']} · {ficha['titulo']}"
+            ruta = archivo_disponible(ficha) if ficha['tipo'] == 'imagen' else None
+            imagen = (f'<p align="center"><img src="{ruta.as_uri()}" width="420" /></p>'
+                      if ruta else '')
+            nota = ficha['contenido']
+            registro = self.estado.notas_evidencias.get(clave, '')
+            if clave == 'conversacion_medianoche':
+                if '[Voz de Miguel]' in registro:
+                    nota = registro
+                else:
+                    escena = decision_actual(replace(self.estado, indice=ficha['decision'] - 1))[2]
+                    nota = '\n\n'.join(filter(None, (escena, registro)))
+            elif registro and registro not in nota:
+                nota += '\n\nRegistro de la partida:\n' + registro
+            return '<h3>' + escape(titulo) + '</h3>' + imagen + separar(nota, dialogo_en_linea=True)
+        titulo = '<h3>' + escape(clave.replace('_', ' ').capitalize()) + '</h3>'
+        if clave in IMAGEN_EVIDENCIA:
+            return titulo + imagen_html(IMAGEN_EVIDENCIA[clave])
+        return titulo + separar(self.estado.notas_evidencias.get(clave, ''))
     def boton(self,texto,fn,i=0):
         continuar=texto=='Continuar →' or texto=='Cerrar'
         b=QPushButton(texto if continuar else f'{chr(65+i)}.  {texto}')
@@ -333,18 +460,32 @@ class StoryWindow(QWidget):
         b.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed); b.clicked.connect(fn)
         self.opciones.addWidget(b,i,0)
         b.setMinimumWidth(0)
-    def mostrar(self):
+    def mostrar(self, *, evidencias_nuevas=()):
         while self.opciones.count(): self.opciones.takeAt(0).widget().deleteLater()
         s=self.estado; n=s.indice
-        fondo,oscuro,ambientes,eventos=resources(s); self.escenario.cambiar(fondo,oscuro)
+        fondo,oscuro,ambientes,eventos=resources(s, limite=self.limite, evidencias_nuevas=evidencias_nuevas); self.escenario.cambiar(fondo,oscuro)
         self.audio.ambience(ambientes)
         clave=(n,s.pendiente)
         if clave!=self._audio_key:
             self._audio_key=clave; self.audio.play(eventos)
-        if n==60:
+        if n == self.limite:
+            numero = n // DECISIONES_POR_CAPITULO
             self.b_terminal.setEnabled(False)
-            self.monitor.hide(); self.ubicacion.setText('Fin del capítulo'); self.meta.setText('CAPÍTULO II · 60/300 decisiones'); self.titulo.setText('La primera transmisión — Fin del capítulo'); self.texto.setHtml(separar(FINAL)); self.indicacion.setText('Progreso guardado automáticamente.'); self.boton('Cerrar',self.cerrar_final); return
-        titulo,hora,escena,opciones=DECISIONES[n]; self.meta.setText(f'CAPÍTULO {"I" if n<30 else "II"} · DECISIÓN {n+1:03}/300 · {hora}'); self.titulo.setText(titulo); self.ubicacion.setText(LUGARES[n]); self.b_terminal.setEnabled(n<6 or n==9 or 46<=n<=55)
+            self.monitor.hide()
+            self.ubicacion.setText('Fin del capítulo' if numero < len(CAPITULOS) else 'Fin de la campaña')
+            self.meta.setText(f'CAPÍTULO {NUMEROS_ROMANOS[numero - 1]} · {n}/{len(DECISIONES)} decisiones')
+            self.titulo.setText(TITULOS[numero - 1] + ' — Fin del capítulo')
+            self.texto.setHtml(separar(cierre_capitulo(numero, s)))
+            self.indicacion.setText('Prueba de capítulo finalizada.' if self.capitulo_aislado else 'Progreso guardado automáticamente.')
+            self.boton('Cerrar',self.cerrar_final)
+            return
+        titulo,hora,escena,opciones=decision_actual(s)
+        capitulo, local = divmod(n, DECISIONES_POR_CAPITULO)
+        romano = NUMEROS_ROMANOS[capitulo]
+        self.meta.setText(f'CAPÍTULO {romano} · DECISIÓN {n+1:03}/{len(DECISIONES)} · {hora}')
+        self.titulo.setText(titulo); self.ubicacion.setText(LUGARES[n]); self.b_terminal.setEnabled(n<6 or n==9 or 46<=n<=55)
+        if n >= INICIO_III and local == 0:
+            escena = f'CAPÍTULO {romano} — {TITULOS[capitulo].upper()}\n\n' + escena
         if n==30:
             anterior=s.historial[29]['opcion']
             escena=PUENTE+'\n\nCAPÍTULO II — LA PRIMERA TRANSMISIÓN\n\n'+['Fernanda recoge sus cosas para salir.','Alonso reconsidera esperar después del estruendo.','Tania intenta responder, pero todos miran hacia la carretera.'][anterior]+'\n\n'+escena
@@ -362,6 +503,8 @@ class StoryWindow(QWidget):
         if n==50 and 'fecha_1998' in s.evidencias: escena+='\nMiguel recuerda la misma fecha en la computadora.'
         if n==56 and 'accesos_asegurados' in s.flags: escena+='\nFernanda comprueba desde la sala que los cierres siguen en su sitio.'
         pantalla=PANTALLAS.get(n)
+        if n >= INICIO_IV:
+            pantalla = monitor_v13(s)
         if n==59 and 'bateria_desconectada' in s.flags:
             pantalla='TELEVISOR\nV-13 / CANAL 13\nRECEPCIÓN CONFIRMADA'
         if 46<=n<=55:
@@ -389,15 +532,17 @@ class StoryWindow(QWidget):
         self.monitor.setObjectName('cabinOS' if escritorio else 'monitor')
         self.monitor.style().unpolish(self.monitor)
         self.monitor.style().polish(self.monitor)
-        ancho_maximo, alto_maximo = (1280, 720) if escritorio else (620, 210)
+        principal = pantalla is not None and (escritorio or 46 <= n <= 55 or n + 1 in MONITORES_V13 or n in (25, 27, 28, 29, 59))
+        ancho_maximo, alto_maximo = (16777215, 16777215) if principal else (900, 320)
         self.monitor.setMaximumSize(ancho_maximo, alto_maximo)
-        self.monitor.setMinimumHeight(300 if escritorio else 140)
+        self.monitor.setMinimumHeight(0 if principal else 180)
+        self.escenario.configurar_monitor(principal)
         escena_layout = self.escenario.layout()
-        escena_layout.setStretch(0, 0 if escritorio else 1)
-        escena_layout.setStretch(1, 1 if escritorio else 0)
-        escena_layout.setAlignment(self.monitor, Qt.AlignmentFlag(0) if escritorio else Qt.AlignmentFlag.AlignHCenter)
-        self.b_terminal.setText('Ampliar CABIN_OS' if escritorio else 'Terminal')
-        self.b_terminal.setEnabled(pantalla is not None and (escritorio or 46<=n<=55))
+        escena_layout.setStretch(0, 0 if principal else 1)
+        escena_layout.setStretch(1, 1 if principal else 0)
+        escena_layout.setAlignment(self.monitor, Qt.AlignmentFlag(0) if principal else Qt.AlignmentFlag.AlignHCenter)
+        self.b_terminal.setText('Ampliar CABIN_OS' if escritorio else 'Ampliar terminal')
+        self.b_terminal.setEnabled(pantalla is not None)
         self.monitor.setVisible(pantalla is not None)
         html_monitor = self.contenido_monitor(n, pantalla or '') if escritorio else pantalla_html(n, pantalla or '', s)
         self.monitor.setHtml(html_monitor)
@@ -416,9 +561,11 @@ class StoryWindow(QWidget):
         if 40<=n<=55: lugar='Entrada del sótano' if n==40 and not s.pendiente else 'Sótano de la cabaña'
         if n==23 and s.pendiente and s.historial[-1]['opcion']==0: lugar='Cobertizo del generador'
         self.ubicacion.setText(lugar+'  ·  '+hora+' h')
-        html=separar(escena,False)
+        html=separar(escena, False, dialogo_en_linea=n >= INICIO_IV)
         if s.pendiente:
-            html+='<hr><p><a name="continuacion"></a><b>Continuación</b></p>'+separar(s.resultado,False)+separar(TRANSICIONES[n]); self.indicacion.setText(''); self.boton('Continuar →',self.avanzar)
+            html+='<hr><p><a name="continuacion"></a><b>Continuación</b></p>'+separar(resultado_visible(s, tiene_imagen_evidencia),False)+separar(transicion_actual(s)); self.indicacion.setText(''); self.boton('Continuar →',self.avanzar)
+            if capitulo >= 1 and local == DECISIONES_POR_CAPITULO - 1 and n + 1 < self.limite:
+                html += separar(cierre_capitulo(capitulo + 1, s))
         else:
             self.indicacion.setText(PREGUNTAS[n])
             for i,(nombre,_,__) in enumerate(opciones): self.boton(ETIQUETAS_OPCIONES.get(n, {}).get(i, nombre),lambda checked=False,i=i:self.elegir(i),i)
@@ -485,13 +632,20 @@ class StoryWindow(QWidget):
         if self.audio.busy():
             self.indicacion.setText('Espera a que termine el audio o pulsa Omitir sonido.'); return
         previas=set(self.estado.evidencias)
-        self.estado.elegir(i); self.guardar(); self.mostrar()
-        nuevas=[k for k in self.estado.evidencias if k not in previas and k in IMAGEN_EVIDENCIA]
-        if nuevas:
+        try:
+            self.estado.elegir(i)
+        except ValueError:
+            self.indicacion.setText('Opción inválida. Selecciona una de las opciones disponibles.')
+            return
+        nuevas=[k for k in self.estado.evidencias if k not in previas and (k in IMAGEN_EVIDENCIA or k in CLAVES_EVIDENCIA_III or k in CATALOGO)]
+        self.guardar(); self.mostrar(evidencias_nuevas=nuevas)
+        visuales = [k for k in nuevas if tiene_imagen_evidencia(k)]
+        if visuales:
             d,l=self.ventana_emergente('Evidencia obtenida','search','Nueva pista incorporada al registro',760,600)
             vista=QTextBrowser(); l.addWidget(vista,1)
-            vista.setHtml(''.join('<h3>'+escape(k.replace('_',' ').capitalize())+'</h3>'+imagen_html(IMAGEN_EVIDENCIA[k]) for k in nuevas))
+            vista.setHtml(''.join(self.html_evidencia(clave) for clave in visuales))
             b=QPushButton('Volver a la historia'); b.clicked.connect(d.accept); l.addWidget(b); d.exec()
+            d.deleteLater()
     def avanzar(self):
         if not self.estado.pendiente:return
         if self.audio.busy():

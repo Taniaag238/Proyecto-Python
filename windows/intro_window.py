@@ -155,7 +155,7 @@ class IntroWindow(QWidget):
           'titulo': 'LOS CINCO'},
          {'duracion': 8500,
           'imagen': None,
-          'retrato': 'assets/characters/miguel.png',
+          'retrato': 'assets/characters/Miguel.png',
           'texto': '22 años — El observador\n'
                    '\n'
                    'Empático y prudente, suele escuchar antes de juzgar. Intenta mantener unido al grupo, '
@@ -163,7 +163,7 @@ class IntroWindow(QWidget):
           'titulo': 'MIGUEL'},
          {'duracion': 8500,
           'imagen': None,
-          'retrato': 'assets/characters/alonso.png',
+          'retrato': 'assets/characters/Alonso.png',
           'texto': '23 años — El racional\n'
                    '\n'
                    'Analítico y escéptico, siente fascinación por la tecnología. Confía en la lógica y le '
@@ -171,7 +171,7 @@ class IntroWindow(QWidget):
           'titulo': 'ALONSO'},
          {'duracion': 8500,
           'imagen': None,
-          'retrato': 'assets/characters/lorenzo.png',
+          'retrato': 'assets/characters/Lorenzo.png',
           'texto': '22 años — El investigador\n'
                    '\n'
                    'Curioso, valiente y persistente. Le atraen los misterios y rara vez abandona una '
@@ -179,7 +179,7 @@ class IntroWindow(QWidget):
           'titulo': 'LORENZO'},
          {'duracion': 9000,
           'imagen': None,
-          'retrato': 'assets/characters/fernanda.png',
+          'retrato': 'assets/characters/Fernanda.png',
           'texto': '23 años — La protectora\n'
                    '\n'
                    'Leal, decidida e impulsiva. Cuando alguien necesita ayuda, actúa sin detenerse a '
@@ -187,7 +187,7 @@ class IntroWindow(QWidget):
           'titulo': 'FERNANDA'},
          {'duracion': 9500,
           'imagen': None,
-          'retrato': 'assets/characters/tania.png',
+          'retrato': 'assets/characters/Tania.png',
           'texto': '22 años — La reservada\n'
                    '\n'
                    'Inteligente y observadora, prefiere escuchar antes que hablar. Aunque aprecia a sus '
