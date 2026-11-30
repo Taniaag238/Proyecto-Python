@@ -1,5 +1,16 @@
-__pycache__/
-*.py[cod]
-venv/
+# Entorno virtual
 .venv/
-.env
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+
+# Configuración local de Codex
+.codex/
+
+# Compilacion de PyInstaller
+build/
+dist/
+
+# Paquetes de distribucion
+Frecuencia_Muerta_v*.zip
