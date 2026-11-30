@@ -107,3 +107,23 @@ En la versión corregida se reportaron 40 pruebas superadas. La suite incluye co
 El objetivo es aplicar estructuras de control, variables de estado, funciones, ciclos, validación de entradas y programación modular en un videojuego interactivo con consecuencias persistentes.
 
 **Frecuencia Muerta** — Una historia de decisiones, investigación y supervivencia.
+
+
+## Descarga del videojuego
+
+**Versión 1.0.0 — Windows**
+
+[Descargar Frecuencia Muerta v1.0.0](https://github.com/Taniaag238/Proyecto-Python/releases/tag/v1.0.0)
+
+### Instrucciones de ejecución
+
+1. Descargar el archivo ZIP.
+2. Extraer completamente su contenido.
+3. Abrir la carpeta `Frecuencia_Muerta`.
+4. Ejecutar `Frecuencia_Muerta.exe`.
+
+No es necesario instalar Python ni dependencias adicionales.
+
+**Importante:** no eliminar la carpeta `_internal` ni separar el ejecutable de ella.
+
+[Consultar versiones publicadas](https://github.com/Taniaag238/Proyecto-Python)
